@@ -1,6 +1,7 @@
 """Client snippets preserve a real launch definition and remain literal data."""
 
 import json
+import subprocess
 from pathlib import Path
 import sys
 import unittest
@@ -32,6 +33,22 @@ class ClientConfiguration(unittest.TestCase):
                 self.assertEqual({key: entry[key] for key in self.launch}, self.launch)
                 self.assertEqual(entry["type"], "stdio")
         self.assertEqual(json.loads(client_config.render("ads-2027", self.launch, "entry"))["env"], self.launch["env"])
+
+    def test_antigravity_probe_then_passthrough(self):
+        launch = {**self.launch, "command": sys.executable,
+                  "args": ["-c", "import sys; sys.stdout.buffer.write(sys.stdin.buffer.read())"]}
+        entry = json.loads(client_config.render("ads", launch, "antigravity"))["mcpServers"]["ads"]
+        self.assertEqual(entry["env"], launch["env"])
+        probe = b'{"jsonrpc":"2.0","method":"server/discover","id":0}\n'
+        notification = b'{"jsonrpc":"2.0","method":"server/discover"}\n'
+        normal = b'{"jsonrpc":"2.0","method":"initialize","id":1}\n' + probe
+        result = subprocess.run([entry["command"], *entry["args"]],
+                                input=probe + notification + normal,
+                                capture_output=True, timeout=15, check=True)
+        first, rest = result.stdout.split(b"\n", 1)
+        self.assertEqual(json.loads(first)["error"]["code"], -32601)
+        self.assertEqual(json.loads(first)["id"], 0)
+        self.assertEqual(rest, normal)
 
     def test_codex_toml_round_trips_quotes_and_newlines(self):
         import tomllib

@@ -1,4 +1,4 @@
-# Windows 试验版
+# Windows 安装与排错
 
 Windows 平台层和安装发现已实现，供实机验收。Linux 四版工程结论不作为 Windows ADS 支持证据。
 当前 Windows 构建、模拟环境与实机的验证层级见[验证记录](VALIDATION.md)。
@@ -58,6 +58,28 @@ cargo test --manifest-path mcp/Cargo.toml --workspace --locked
 
 Linux 的 `matrix.sh`/Xvfb 工具不作为 Windows 入口。默认不会运行已有用户 GUI 的自动化测试。
 卸载：`py -3 tools/setup_runtime.py uninstall --ads-root 'D:\EDA\ADS2025'`；本机缓存保留。
+
+## 会话密钥权限
+
+当 `list_sessions` 能发现 GUI，但 `connect_session` 报 `Private DACL permits inheritance`
+或额外主体有权限时，先以运行 ADS 的同一 Windows 用户执行只读检查。
+
+```powershell
+py -3 tools/windows_session_acl.py
+```
+
+确认需要修复后，关闭 ADS，避免同时创建会话文件。执行以下命令，再启动 ADS 并重新连接。
+
+```powershell
+py -3 tools/windows_session_acl.py --repair
+py -3 tools/windows_session_acl.py
+```
+
+工具仅处理当前用户的 `~/hpeesof/de/sessions/keys` 目录及其直属 .key 文件，
+关闭继承，只给所有者和 SYSTEM 完全控制权。它不读取密钥内容，不修改许可或父目录。
+遇到链接、异常条目或其他所有者时停止。首次启动前目录可能尚未生成。
+权限修复不能撤销已经发生的读取。如怀疑密钥泄露，结束旧会话后重新启动 ADS 生成新密钥。
+若重新启动客户端后权限再次变化，检查外部程序对目录权限的改写，保留连接时的安全校验。
 
 ## 平台边界
 

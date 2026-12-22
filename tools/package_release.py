@@ -131,6 +131,8 @@ def verify(root: Path, *, execute: bool = True) -> None:
         "tools/build_docs_corpus.py",
         "tools/setup_runtime.py",
         "tools/client_config.py",
+        "tools/ads_mcp_stdio_shim.py",
+        "tools/windows_session_acl.py",
         "docs/CLIENTS.md",
         "docs/OFFICIAL_COMPARISON.md",
         "docs/SEARCH.md",
@@ -222,6 +224,8 @@ def build(binary: Path, args) -> Path:
             "build_docs_corpus.py",
             "setup_runtime.py",
             "client_config.py",
+            "ads_mcp_stdio_shim.py",
+            "windows_session_acl.py",
             "file_lock.py",
             "discover_ads.py",
         ):

@@ -20,7 +20,20 @@
 ## 客户端与平台
 
 Codex、Claude Code 和 Pi 已检查配置或工具连接。VS Code 和 DeepSeek Harness 已检查配置生成。
-Windows 的 ADS GUI、SDK 和原生求解仍需实机验证。已执行的工程示例使用小型线性电路。
+
+### Windows x64 · ADS 2027（650.shp）
+
+实测使用 Windows GNU 调试构建、ADS 自带 Python 和原生文档后端。
+
+| 检查 | 结果 |
+|---|---|
+| Codex 配置启动的 stdio 服务 | 握手成功，列出 8 个工具，本地会话读取 SDK 版本，文档查询成功 |
+| GUI 会话 | 权限继承导致连接被拒，恢复私有 DACL 后连接成功，读取工作区、库、单元和视图，正常断开 |
+| Antigravity 兼容配置 | 测试客户端模拟初始化前探测，收到 -32601 后完成握手，连接真实 GUI 并读取工作区 |
+| Windows 权限工具 | 真实目录只读检查通过，临时测试目录验证继承拒绝、显式修复和硬链接拒绝 |
+
+以上没有覆盖 Antigravity 应用内操作、Windows 版图写入、仿真求解、其他 ADS 构建或 MSVC 构建。
+此前 Linux 小型线性电路的求解结果仅适用于上表所列 Linux 环境。
 
 离线测试与 ADS 实机测试的运行方法见 [开发指南](DEVELOPMENT.md)。
 

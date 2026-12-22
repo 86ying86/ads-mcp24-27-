@@ -13,7 +13,7 @@ import sys
 
 SNIPPET_EXTENSIONS = {
     "codex": "toml", "vscode": "json", "claude": "json", "pi": "json",
-    "deepseek": "yaml", "generic": "json",
+    "antigravity": "json", "deepseek": "yaml", "generic": "json",
 }
 
 
@@ -59,6 +59,11 @@ def render(name: str, launch: dict, client: str) -> str:
     def quote(value):
         # JSON's surrogate-pair escapes are not valid TOML Unicode scalars.
         return json.dumps(value, ensure_ascii=False)
+    if client == "antigravity":
+        shim = Path(__file__).resolve().with_name("ads_mcp_stdio_shim.py")
+        entry = {**launch, "command": sys.executable,
+                 "args": [str(shim), launch["command"], *launch["args"]]}
+        return json.dumps({"mcpServers": {name: entry}}, indent=2, ensure_ascii=False) + "\n"
     if client == "codex":
         lines = [f"[mcp_servers.{quote(name)}]", f"command = {quote(launch['command'])}",
                  f"args = {quote(launch['args'])}", "startup_timeout_sec = 30", "tool_timeout_sec = 300"]
@@ -96,7 +101,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--server", help="select an exact source key when the file has multiple entries")
     parser.add_argument("--name", help="override the portable name, for example ads-2027")
     parser.add_argument("--client", required=True,
-                        choices=("generic", "vscode", "claude", "entry", "codex", "pi", "deepseek"))
+                        choices=(*SNIPPET_EXTENSIONS, "entry"))
     args = parser.parse_args(argv)
     try:
         configuration = json.loads(args.config.read_text(encoding="utf-8"))

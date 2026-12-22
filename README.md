@@ -21,7 +21,7 @@ python3 tools/setup_runtime.py --ads-root /opt/Keysight/ADS2027
 python3 tools/client_config.py --config /path/to/mcp-profile.json --name ads --client codex
 ```
 
-将输出合并到客户端配置。导出器支持 Codex、VS Code、Claude Code、Pi、DeepSeek Harness 和通用 stdio。重启 ADS GUI 后可用 `list_sessions` 查看会话。[安装说明](docs/INSTALLATION.md) · [客户端配置](docs/CLIENTS.md)
+将输出合并到客户端配置。导出器支持 Codex、Antigravity、VS Code、Claude Code、Pi、DeepSeek Harness 和通用 stdio。重启 ADS GUI 后可用 `list_sessions` 查看会话。[安装说明](docs/INSTALLATION.md) · [客户端配置](docs/CLIENTS.md)
 
 建议使用带 SQLite FTS5 的 Python 3.12 或更新版本运行安装器。ADS 操作默认使用所选版本自带的 Python。ADS 2024–2027 的具体实测构建见 [版本矩阵](docs/VERSION_MATRIX.md)。
 
@@ -51,6 +51,10 @@ python3 tools/setup_runtime.py --ads-root /path/to/ADS \
 ```
 
 ### Windows x64（PowerShell）
+
+Windows ADS 2027（650.shp）已实测本地 Python、GUI 连接和工作区读取。
+遇到 `Private DACL permits inheritance`，按 [Windows 权限检查](docs/WINDOWS.md#会话密钥权限) 操作。
+Antigravity 在初始化前探测服务时，使用 [专用配置](docs/CLIENTS.md#antigravity)。
 
 安装 Rust MSVC 工具链及 Visual Studio C++ Build Tools（含 Windows SDK）。Windows ADS 的原生运行范围见 [Windows 说明](docs/WINDOWS.md)。
 

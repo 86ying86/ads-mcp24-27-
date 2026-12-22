@@ -5,6 +5,21 @@ ADSmcp 是本机 **stdio MCP server**。客户端启动 Rust 可执行文件，�
 实际 ADS 操作在同一台机器上的 ADS GUI 或所选 ADS 自带 Python 中执行。
 已测 ADS 构建见 [版本矩阵](VERSION_MATRIX.md)，各客户端的实际连接范围见 [验证记录](VALIDATION.md)。
 
+## Antigravity
+
+部分客户端在 `initialize` 前发出 `server/discover`，严格要求先初始化的服务会直接退出。
+在 Windows 上完成下方运行时安装后，可用以下命令导出兼容配置。构建号按安装输出替换。
+
+```powershell
+py -3 tools/client_config.py --config "$env:USERPROFILE\.config\ads-mcp\mcp-650.shp.json" --client antigravity --name ads-classic
+```
+
+将输出中的 `ads-classic` 条目合并到 Antigravity 的 `mcp_config.json` 的 `mcpServers`，
+保留已有服务。配置依赖导出时的 Python 和 tools/ads_mcp_stdio_shim.py，移动目录后需重新导出。
+适配器只拦截初始化前的 `server/discover`，为请求返回 -32601，忽略同名通知。
+其余消息交给目标服务。若已经有 ADS 官方服务，注意区分它与本项目的 ads-mcp-classic。
+Codex 使用原来的直连配置。
+
 ## 先安装运行时，再配置客户端
 
 在解压后的 standalone 包中执行，替换 ADS 路径：

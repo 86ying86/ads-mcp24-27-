@@ -208,6 +208,25 @@ class DeadXvfbClaim(unittest.TestCase):
 
 @unittest.skipUnless(os.name == 'nt', 'requires Windows ACL and AF_PIPE APIs')
 class NativeWindows(unittest.TestCase):
+    def test_session_acl_check_repair_and_link_rejection(self):
+        from windows_session_acl import inspect_keys
+        import windows_security
+        with tempfile.TemporaryDirectory() as parent:
+            folder = Path(parent) / "keys"
+            folder.mkdir()
+            key = folder / "sample.key"
+            key.write_bytes(b"fixture")
+            with self.assertRaises(PermissionError):
+                inspect_keys(folder)
+            with self.assertRaises(PermissionError):
+                windows_security.verify(folder)
+            self.assertEqual(inspect_keys(folder, repair=True), 1)
+            self.assertEqual(inspect_keys(folder), 1)
+            self.assertEqual(key.read_bytes(), b"fixture")
+            os.link(key, Path(parent) / "alias")
+            with self.assertRaises(PermissionError):
+                inspect_keys(folder, repair=True)
+
     def test_private_credentials_enforce_owner_acl(self):
         from secure_files import write_private, read_private
         import windows_security

@@ -146,6 +146,7 @@ tests/test_worker_protocol.py
 tests/test_worker_seed_parity.py
 tests/test_worker_transport_error_field.py
 tools/ads_headless.sh
+tools/ads_mcp_stdio_shim.py
 tools/archive_utils.py
 tools/build_docs_corpus.py
 tools/capture_tools_list.py
@@ -195,3 +196,4 @@ tools/verify_search_quality.py
 tools/verify_search_ranking.py
 tools/verify_session.py
 tools/version_probe.py
+tools/windows_session_acl.py

@@ -115,6 +115,16 @@ def private_directory(path: Path) -> None:
         raise C.WinError(error)
 
 
+def check_owner(path: Path) -> None:
+    check_path(path)
+    kernel, advapi, owner, _, previous = _security(path)
+    try:
+        if _sid_text(advapi, kernel, owner) != current_sid():
+            raise PermissionError(f'Private path belongs to another user: {path}')
+    finally:
+        kernel.LocalFree(previous)
+
+
 def restrict(path: Path, *, directory: bool, new_file: bool = False) -> None:
     check_path(path)
     sid = current_sid()
