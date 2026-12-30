@@ -15,7 +15,43 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from archive_utils import write_tar, write_zip
+from check_package import DEFAULT_ARCHIVE, extract_package
 from package_release import license_inputs
+
+
+class PackageExtraction(unittest.TestCase):
+    def test_host_selects_its_own_release(self):
+        expected = ("ads_mcp_bridge-windows-x86_64.zip" if os.name == "nt"
+                    else "ads_mcp_bridge-standalone.tar.gz")
+        self.assertEqual(DEFAULT_ARCHIVE, ROOT / "dist" / expected)
+
+    def test_release_writers_round_trip_with_a_single_package_root(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source"
+            (source / "bin").mkdir(parents=True)
+            (source / "bin/server").write_bytes(b"test binary")
+            for writer, suffix in ((write_zip, ".zip"), (write_tar, ".tar.gz")):
+                with self.subTest(suffix=suffix):
+                    archive = root / ("release" + suffix)
+                    writer(source, archive, "standalone")
+                    output = root / ("ADS 测试 " + suffix)
+                    package = extract_package(archive, output)
+                    self.assertEqual(package, output / "standalone")
+                    self.assertEqual((package / "bin/server").read_bytes(), b"test binary")
+
+    def test_zip_rejects_ambiguous_names_and_multiple_roots(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for i, member in enumerate(("standalone/../file", "standalone//alternate",
+                                        "C:/file", "STANDALONE/FILE", "other/file")):
+                with self.subTest(member=member):
+                    archive = root / f"test-{i}.zip"
+                    with zipfile.ZipFile(archive, "w") as bundle:
+                        bundle.writestr("standalone/file", b"expected")
+                        bundle.writestr(member, b"unexpected")
+                    with self.assertRaisesRegex((ValueError, RuntimeError), "ZIP member|one package directory"):
+                        extract_package(archive, root / f"out-{i}")
 
 
 class ArchiveMetadata(unittest.TestCase):

@@ -1,5 +1,6 @@
 .github/workflows/windows.yml
 .gitignore
+AGENTS.md
 CONTRIBUTING.md
 LICENSE
 README.md

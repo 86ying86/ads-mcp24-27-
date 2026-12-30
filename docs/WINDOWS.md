@@ -53,11 +53,33 @@ py -3 tools/client_config.py --config "$env:USERPROFILE\.config\ads-mcp\mcp-623.
 ```powershell
 $env:PYTHONPATH = "$PWD\work\runtime-dependencies"
 py -3 -m unittest discover -s tests -p test_windows_support.py -v
+py -3 -m unittest discover -s tests -p test_protocol_pipe.py -v
+py -3 -m unittest discover -s tests -p test_release_artifacts.py -v
 cargo test --manifest-path mcp/Cargo.toml --workspace --locked
 ```
 
 Linux 的 `matrix.sh`/Xvfb 工具不作为 Windows 入口。默认不会运行已有用户 GUI 的自动化测试。
 卸载：`py -3 tools/setup_runtime.py uninstall --ads-root 'D:\EDA\ADS2025'`；本机缓存保留。
+
+## 从源码验收 Windows ZIP
+
+在源码根目录准备好构建工具和运行依赖后，用以下命令检查本机构建的运行包。把示例路径换成已安装并可正常使用的 ADS 根目录。
+
+```powershell
+cargo fetch --manifest-path mcp/Cargo.toml --locked
+py -3 tools/package_release.py
+py -3 tools/check_package.py --ads-root 'D:\EDA\ADS2027' --keep
+```
+
+Windows 默认读取打包时在 `dist` 目录生成的 `ads_mcp_bridge-windows-x86_64.zip`，可用 `--archive` 指定其他可信的本机包。
+验收脚本会执行包内程序，在独立的 HOME 和工作目录中安装两次，检查索引复用、MCP 握手、八个工具的名称、
+本地 SDK、包内 RPyC 路径和文档调用，最后卸载测试配置并检查其他条目仍然存在。全程不连接已有 GUI。
+
+首次读取本机手册并生成索引可能需要几分钟。Windows 验收脚本默认每次安装最多等待 900 秒，
+可用 `--install-timeout` 指定正整数秒数。这个参数只影响验收脚本等待安装完成的时间，SDK 初始化及 MCP 调用期限保持原值。
+
+`--keep` 保留本轮解包目录、日志和测试 HOME，失败时默认保留。执行结果中 `test_directory` 指向本轮目录。
+本地报告和索引可能包含路径或本机手册内容，请勿随源码或运行包分发。
 
 ## 会话密钥权限
 

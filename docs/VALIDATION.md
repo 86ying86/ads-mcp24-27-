@@ -23,7 +23,7 @@ Codex、Claude Code 和 Pi 已检查配置或工具连接。VS Code 和 DeepSeek
 
 ### Windows x64 · ADS 2027（650.shp）
 
-实测使用 Windows GNU 调试构建、ADS 自带 Python 和原生文档后端。
+下表为使用 Windows GNU 调试构建、ADS 自带 Python 和原生文档后端的实测结果。
 
 | 检查 | 结果 |
 |---|---|
@@ -31,6 +31,18 @@ Codex、Claude Code 和 Pi 已检查配置或工具连接。VS Code 和 DeepSeek
 | GUI 会话 | 权限继承导致连接被拒，恢复私有 DACL 后连接成功，读取工作区、库、单元和视图，正常断开 |
 | Antigravity 兼容配置 | 测试客户端模拟初始化前探测，收到 -32601 后完成握手，连接真实 GUI 并读取工作区 |
 | Windows 权限工具 | 真实目录只读检查通过，临时测试目录验证继承拒绝、显式修复和硬链接拒绝 |
+
+2026-12-30 在 Windows x64 上补测 GNU Release ZIP 和本机 HTML 文档索引。使用 Python 3.12 驱动安装，
+SDK 使用 ADS 2027 自带解释器。在独立 HOME 中，原先 120 秒的安装验收时限在首次读取手册期间到期。
+调整验收时限后从新目录复测，首次安装约 209 秒，第二次约 10 秒并复用索引。
+
+| 补测项目 | 结果 |
+|---|---|
+| [Windows ZIP 验收](WINDOWS.md#从源码验收-windows-zip) | 解包校验、握手、八个工具名称、本地会话、SDK 内核号与包内 RPyC 路径均通过。卸载测试安装后，其他插件与 MCP 条目保留 |
+| 文档回读 | 另行检查索引返回的版本为 `650.shp`，包含 173 个模块。查询 `workspace` 返回 25 项，首条结果可回读 |
+| ACL 回归 | 在临时目录分别验证目录和文件的继承拒绝、修复、额外授权与硬链接拒绝。模拟调用者 SID 不匹配时拒绝修复 |
+
+本次 ZIP 验收仅启动本地会话，未连接已有 GUI。权限测试在本机执行，GitHub Actions 需在提交后另行验证。
 
 以上没有覆盖 Antigravity 应用内操作、Windows 版图写入、仿真求解、其他 ADS 构建或 MSVC 构建。
 此前 Linux 小型线性电路的求解结果仅适用于上表所列 Linux 环境。

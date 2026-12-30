@@ -124,4 +124,7 @@ Windows uses DLL directories, process handles and an owned kill-on-close Job Obj
 When TLS-PSK APIs are absent, the bridge uses mutually authenticated local named pipes.
 Private credentials require a protected owner/SYSTEM DACL; unsupported ACL/pipe checks fail closed.
 Installation discovery and native test commands are in [Windows](WINDOWS.md).
-Windows ADS/GUI workflows and MSVC builds await user verification; Linux results do not cover them.
+On Windows ADS 2027 (650.shp), the GNU Release ZIP passed installation, reinstallation,
+local SDK, documentation index and uninstall checks. GUI attachment and workspace reads
+were tested with a GNU debug build. MSVC and Windows simulation remain unverified.
+See [validation results](VALIDATION.md).

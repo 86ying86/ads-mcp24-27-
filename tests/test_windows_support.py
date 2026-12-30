@@ -208,24 +208,96 @@ class DeadXvfbClaim(unittest.TestCase):
 
 @unittest.skipUnless(os.name == 'nt', 'requires Windows ACL and AF_PIPE APIs')
 class NativeWindows(unittest.TestCase):
-    def test_session_acl_check_repair_and_link_rejection(self):
+    def test_package_pipe_keeps_partial_frames_and_observes_eof(self):
+        from verify_protocol_matrix import Closed, Pipe as ProtocolPipe, ProtocolViolation, Timeout
+
+        # Synchronize using stdin instead of a sleep so the first frame stays
+        # incomplete even on a heavily loaded runner.
+        script = """
+import sys
+sys.stdout.write('{"id":1,"result":')
+sys.stdout.flush()
+sys.stdin.readline()
+print('{"value":42}}')
+"""
+        client = ProtocolPipe([sys.executable, "-u", "-c", script], dict(os.environ), "zip-pipe")
+        self.addCleanup(client.close)
+        with self.assertRaises(Timeout):
+            client._read(timeout=0.1)
+        self.assertEqual(client.request("ping")["result"], {"value": 42})
+        with self.assertRaises(Closed):
+            client._read(timeout=3)
+
+        incomplete = ProtocolPipe([sys.executable, "-c", "print('{', end='')"],
+                                  dict(os.environ), "zip-pipe-eof")
+        self.addCleanup(incomplete.close)
+        with self.assertRaisesRegex(ProtocolViolation, "incomplete JSON frame"):
+            incomplete._read(timeout=3)
+
+    def test_package_pipe_drains_unread_output_on_close(self):
+        from verify_protocol_matrix import Pipe as ProtocolPipe
+
+        # More bytes than both the queue and the OS pipe can hold. The child
+        # cannot exit cleanly unless close continues draining unread stdout.
+        script = "import sys; sys.stdout.buffer.write(b'x' * 4_000_000)"
+        client = ProtocolPipe([sys.executable, "-u", "-c", script], dict(os.environ), "zip-pipe-close")
+        self.assertEqual(client.close(), 0)
+        self.assertFalse(client._stdout_thread.is_alive())
+        self.assertFalse(client._stderr_thread.is_alive())
+
+    def session_fixture(self):
+        from secure_files import write_private
+        import windows_security
+
+        # Elevated runners may assign Administrators as the default owner. Create
+        # both objects with the user SID before changing only the inheritance flag.
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        key = Path(temporary.name) / "keys" / "sample.key"
+        write_private(key, b"fixture")
+        windows_security.verify(key.parent)
+        windows_security.verify(key)
+        return key
+
+    def test_session_acl_repairs_inheritance_for_owned_objects(self):
         from windows_session_acl import inspect_keys
         import windows_security
-        with tempfile.TemporaryDirectory() as parent:
-            folder = Path(parent) / "keys"
-            folder.mkdir()
-            key = folder / "sample.key"
-            key.write_bytes(b"fixture")
-            with self.assertRaises(PermissionError):
-                inspect_keys(folder)
-            with self.assertRaises(PermissionError):
-                windows_security.verify(folder)
-            self.assertEqual(inspect_keys(folder, repair=True), 1)
-            self.assertEqual(inspect_keys(folder), 1)
-            self.assertEqual(key.read_bytes(), b"fixture")
-            os.link(key, Path(parent) / "alias")
-            with self.assertRaises(PermissionError):
-                inspect_keys(folder, repair=True)
+
+        key = self.session_fixture()
+        for target in (key.parent, key):
+            with self.subTest(target=target.name):
+                subprocess.run(["icacls", str(target), "/inheritance:e"],
+                               capture_output=True, check=True, timeout=10)
+                windows_security.check_owner(key.parent)
+                windows_security.check_owner(key)
+                with self.assertRaisesRegex(PermissionError, "Private DACL permits inheritance"):
+                    inspect_keys(key.parent)
+                self.assertEqual(inspect_keys(key.parent, repair=True), 1)
+                self.assertEqual(inspect_keys(key.parent), 1)
+                self.assertEqual(key.read_bytes(), b"fixture")
+
+    def test_session_acl_rejects_owner_mismatch_before_repair(self):
+        from windows_session_acl import inspect_keys
+        import windows_security
+
+        key = self.session_fixture()
+        # Simulate a different caller without changing the owner of a real object.
+        with patch.object(windows_security, "current_sid", return_value="S-1-0-0"), \
+             patch.object(windows_security, "restrict") as restrict:
+            with self.assertRaisesRegex(PermissionError, "belongs to another user"):
+                inspect_keys(key.parent, repair=True)
+            restrict.assert_not_called()
+
+    def test_session_acl_rejects_hard_links_before_repair(self):
+        from windows_session_acl import inspect_keys
+        import windows_security
+
+        key = self.session_fixture()
+        os.link(key, key.parent.parent / "alias")
+        with patch.object(windows_security, "restrict") as restrict:
+            with self.assertRaisesRegex(PermissionError, "linked file"):
+                inspect_keys(key.parent, repair=True)
+            restrict.assert_not_called()
 
     def test_private_credentials_enforce_owner_acl(self):
         from secure_files import write_private, read_private
@@ -237,7 +309,7 @@ class NativeWindows(unittest.TestCase):
             # Give Users access deliberately; reading must reject it.
             result = subprocess.run(['icacls', str(key), '/grant', '*S-1-5-32-545:R'], capture_output=True)
             self.assertEqual(result.returncode, 0)
-            with self.assertRaises(PermissionError):
+            with self.assertRaisesRegex(PermissionError, "grants access to another principal"):
                 read_private(key, 32)
             windows_security.restrict(key, directory=False)
 

@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import queue
 import select
 import subprocess
 import sys
@@ -42,6 +43,48 @@ class Pipe:
         self._stderr_lock = threading.Lock()
         self._stderr_thread = threading.Thread(target=self._drain_stderr, daemon=True)
         self._stderr_thread.start()
+        self._stdout_thread = None
+        if os.name == "nt":
+            # Windows select() accepts sockets only. Keep a single reader across
+            # timeouts so a partial frame can be completed by the next read.
+            self._chunks: queue.Queue[bytes | OSError] = queue.Queue(maxsize=16)
+            self._closing = threading.Event()
+            self._stdout_thread = threading.Thread(target=self._read_windows_pipe, daemon=True)
+            self._stdout_thread.start()
+
+    def _read_windows_pipe(self) -> None:
+        while True:
+            try:
+                chunk = os.read(self.proc.stdout.fileno(), 65_536)
+            except BrokenPipeError:
+                chunk = b""
+            except OSError as error:
+                chunk = error
+            # Bound read-ahead. During shutdown drain output without waiting for
+            # a consumer, otherwise a full queue could prevent the child exiting.
+            while not self._closing.is_set():
+                try:
+                    self._chunks.put(chunk, timeout=0.1)
+                    break
+                except queue.Full:
+                    continue
+            if not chunk or isinstance(chunk, OSError):
+                return
+
+    def _read_chunk(self, timeout: float) -> bytes:
+        if self._stdout_thread is None:
+            if not select.select([self.proc.stdout], [], [], timeout)[0]:
+                raise Timeout()
+            return os.read(self.proc.stdout.fileno(), 65_536)
+        if not self._stdout_thread.is_alive() and self._chunks.empty():
+            return b""
+        try:
+            chunk = self._chunks.get(timeout=timeout)
+        except queue.Empty:
+            raise Timeout() from None
+        if isinstance(chunk, OSError):
+            raise chunk
+        return chunk
 
     def _drain_stderr(self) -> None:
         try:
@@ -69,9 +112,9 @@ class Pipe:
         while True:
             while b"\n" not in self._stdout_buffer:
                 remaining = deadline - time.monotonic()
-                if remaining <= 0 or not self._ready(remaining):
+                if remaining <= 0:
                     raise Timeout()
-                data = os.read(self.proc.stdout.fileno(), 65_536)
+                data = self._read_chunk(remaining)
                 if not data:
                     if self._stdout_buffer:
                         raise ProtocolViolation("incomplete JSON frame on stdout")
@@ -100,9 +143,6 @@ class Pipe:
                 continue
             return msg
 
-    def _ready(self, timeout: float) -> bool:
-        return bool(select.select([self.proc.stdout], [], [], timeout)[0])
-
     def request(self, method: str, params=None, timeout: float = 10.0) -> dict:
         self.id += 1
         self._write({"jsonrpc": "2.0", "id": self.id, "method": method, "params": params or {}})
@@ -123,6 +163,8 @@ class Pipe:
         return out
 
     def close(self) -> int:
+        if self._stdout_thread is not None:
+            self._closing.set()
         try:
             if self.proc.stdin:
                 self.proc.stdin.close()
@@ -134,6 +176,8 @@ class Pipe:
             self.proc.kill()
             code = self.proc.wait(timeout=5)
         self._stderr_thread.join(timeout=1)
+        if self._stdout_thread is not None:
+            self._stdout_thread.join(timeout=1)
         for stream in (self.proc.stdin, self.proc.stdout, self.proc.stderr):
             if stream:
                 stream.close()
