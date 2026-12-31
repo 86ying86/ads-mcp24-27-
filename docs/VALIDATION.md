@@ -21,6 +21,20 @@
 
 Codex、Claude Code 和 Pi 已检查配置或工具连接。VS Code 和 DeepSeek Harness 已检查配置生成。
 
+### Windows x64 本地会话
+
+2026-12-30 使用同一份 GNU Release ZIP（提交 `b3d5667`）逐版测试。每次运行使用独立的 HOME、缓存、工作目录和 MCP 进程。
+
+| ADS 版本 | `config/de_ver.cfg` 中的构建号 | `de.version()` | 实际 Python | 本地会话 |
+|---|---|---|---|---|
+| 2024 | `600.shp` | `600` | 3.10.8 | 通过 |
+| 2025 | `620.shp` | `620` | 3.12.2 | 通过 |
+| 2027 | `650.shp` | `650` | 3.14.6 | 通过 |
+
+三次测试均校验了 ZIP 的 SHA-256，完成 MCP 握手，并将 `tools/list` 返回的 8 个工具名称与项目清单逐一核对。
+实际调用了两个工具。先用 `start_local_session` 启动本地会话，再用 `execute_python` 读取 SDK 内核号、解释器和 RPyC 路径。
+三个构建都使用所选安装自带的 Python 和 ZIP 内的 RPyC，内核号与安装配置一致，服务正常退出。
+
 ### Windows x64 · ADS 2027（650.shp）
 
 下表为使用 Windows GNU 调试构建、ADS 自带 Python 和原生文档后端的实测结果。
@@ -42,9 +56,9 @@ SDK 使用 ADS 2027 自带解释器。在独立 HOME 中，原先 120 秒的安�
 | 文档回读 | 另行检查索引返回的版本为 `650.shp`，包含 173 个模块。查询 `workspace` 返回 25 项，首条结果可回读 |
 | ACL 回归 | 在临时目录分别验证目录和文件的继承拒绝、修复、额外授权与硬链接拒绝。模拟调用者 SID 不匹配时拒绝修复 |
 
-本次 ZIP 验收仅启动本地会话，未连接已有 GUI。权限测试在本机执行，GitHub Actions 需在提交后另行验证。
+本次 ZIP 验收仅启动本地会话，未连接已有 GUI。权限测试在本机执行。
 
-以上没有覆盖 Antigravity 应用内操作、Windows 版图写入、仿真求解、其他 ADS 构建或 MSVC 构建。
+以上没有覆盖 Antigravity 应用内操作、Windows 版图写入、仿真求解或 MSVC 构建。
 此前 Linux 小型线性电路的求解结果仅适用于上表所列 Linux 环境。
 
 离线测试与 ADS 实机测试的运行方法见 [开发指南](DEVELOPMENT.md)。

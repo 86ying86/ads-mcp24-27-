@@ -15,7 +15,7 @@
 | 远程请求期限 | 已修复 | 请求到期保留有效连接与命名空间；不取消或回滚后台代码 |
 | 2024 GUI | 已补验 | 用户修复原生系统库后，另修复空闲 GIL 饥饿；工程、文档、会话刷新和取消恢复通过 |
 | HB/EM/Nexus | 未完整验证 | 不从单个 S 参数工程推断全部仿真器可用 |
-| Windows | 650.shp 分层实测 | GNU Release ZIP 安装、重装、卸载、本地 SDK 和索引通过，GNU 调试构建已验证 GUI 连接和工作区读取。MSVC 实机、其他构建和 Windows 仿真仍待验证 |
+| Windows x64 | [三个构建的本地会话通过](VERSION_MATRIX.md#windows-x64) | `600.shp`、`620.shp`、`650.shp` 均通过 GNU Release ZIP 本地 SDK 检查。`650.shp` 另通过安装、重装、卸载和索引检查，GNU 调试构建通过 GUI 连接及工作区读取检查 |
 | 客户端 | 分层验收 | Codex/Claude/Pi 已做配置或连接检查；VS Code UI/DSH 实际连接未验 |
 
 2026 文档覆盖为 793/829，存在 36 个已声明缺口；列表在 `tests/fixtures/docs/coverage_gaps.json`。

@@ -1,6 +1,17 @@
 # ADS 版本支持
 
-下表列出本机实际验证过的构建。
+## Windows x64
+
+| 版本 | 完整构建号 | ADS 自带 Python | GNU Release ZIP 本地会话 |
+|---|---|---|---|
+| ADS 2024 | `600.shp` | 3.10.8 | 通过 |
+| ADS 2025 | `620.shp` | 3.12.2 | 通过 |
+| ADS 2027 | `650.shp` | 3.14.6 | 通过 |
+
+三个构建均通过 MCP 握手和 8 个工具的名称核对。测试调用 `start_local_session` 和 `execute_python`，
+确认实际加载的解释器和 SDK 内核与所选安装一致。ADS 2027 的安装、文档索引和 GUI 检查详见[验证记录](VALIDATION.md)。
+
+## Linux
 
 | 版本 | 完整构建号 | 默认解释器 | 本机证据 |
 |---|---|---|---|
@@ -9,6 +20,8 @@
 | ADS 2026 Update 2.1 | 641.update2.1 | 自带 Python 3.13 | 本地/自建 GUI、工程、S 参数仿真、文档和解包安装 |
 | ADS 2027 | 650.shp | 自带 Python 3.14 | 同上，另有本机原生 MCP 对照 |
 | ADS 2027 Update 0.1 | 651.update0.1 | 自带 Python 3.14 | Linux 本地及 GUI 工程、文档、RFPro 与新版 MCP 对照 |
+
+## 版本识别与运行条件
 
 安装发现读取所选目录的 `config/de_ver.cfg`，识别任何格式有效的完整构建号。
 例如安装根目录改过名字或并存多个小版本时，可重复传入
@@ -19,8 +32,9 @@ SDK 提供完整构建号时，安装探针会核对到补丁版。只有内核�
 每个完整构建号单独建立文档索引。未实测的构建可从自己的手册索引选择符合 API 条件的
 入门指南。指南标注需在该构建执行验证。工程功能覆盖以目标 SDK 和求解器实测为准。
 
-TLS-PSK 用于具备对应 SSL API 的运行时。2024/2025 已实测私有 Unix socket 加 challenge-response，长 HOME 的端点使用短路径私有目录，凭据仍留在 HOME。
-2024 需要可用 DISPLAY 和 xcb；文档构建驱动需要 SQLite FTS5，与 worker 的 Python 版本分别选择。
+TLS-PSK 用于具备对应 SSL API 的运行时。Linux 上的 2024/2025 已实测私有 Unix socket 加 challenge-response，长 HOME 的端点使用短路径私有目录，凭据仍留在 HOME。
+Linux 上的 2024 需要可用 DISPLAY 和 xcb。Windows 的传输和权限要求见 [Windows 说明](WINDOWS.md)。
+文档构建驱动需要 SQLite FTS5，与 worker 的 Python 版本分别选择。
 外部 Python 只在实际 SDK 与内核兼容时用于本地模式；远程模式仍受目标传输要求限制。
 
 ```bash

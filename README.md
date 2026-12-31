@@ -52,7 +52,10 @@ python3 tools/setup_runtime.py --ads-root /path/to/ADS \
 
 ### Windows x64（PowerShell）
 
-Windows ADS 2027（650.shp）已实测 GNU Release [ZIP 安装与卸载](docs/WINDOWS.md#从源码验收-windows-zip)、本地 Python 和文档索引。GUI 连接与工作区读取使用 GNU 调试构建验证，详见[验证记录](docs/VALIDATION.md)。
+Windows x64 的 GNU Release ZIP 已在 ADS 2024（`600.shp`）、2025（`620.shp`）和 2027（`650.shp`）上通过本地会话实测。三个构建均能完成 MCP 握手、列出 8 个工具，并使用对应版本自带的 Python 执行代码。详见 [Windows 版本矩阵](docs/VERSION_MATRIX.md#windows-x64)。
+
+ADS 2027（`650.shp`）还通过了 [ZIP 安装与卸载](docs/WINDOWS.md#从源码验收-windows-zip)和文档索引检查。GUI 连接与工作区读取使用 GNU 调试构建验证，详见[验证记录](docs/VALIDATION.md)。
+
 遇到 `Private DACL permits inheritance`，按 [Windows 权限检查](docs/WINDOWS.md#会话密钥权限) 操作。
 Antigravity 在初始化前探测服务时，使用 [专用配置](docs/CLIENTS.md#antigravity)。
 

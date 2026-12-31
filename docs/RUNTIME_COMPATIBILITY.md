@@ -9,7 +9,7 @@ MCP fields, errors and optional limits. Measured results live in [validation](VA
 
 | Component | Execution environment | Requirement |
 |---|---|---|
-| MCP front-end | Outside ADS | Linux; no dependency on the official MCP executable |
+| MCP front-end | Outside ADS | Linux or Windows x64, independent of the official MCP executable |
 | Python worker | Matching ADS Python by default | Actual SDK for local mode; compatible RPyC transport for remote mode |
 | GUI bridge/provider | Inside the selected ADS GUI | That release's addon API and Python ABI |
 | Documentation builder | External setup driver | Python with SQLite FTS5; selected build's installed HTML |
@@ -124,7 +124,14 @@ Windows uses DLL directories, process handles and an owned kill-on-close Job Obj
 When TLS-PSK APIs are absent, the bridge uses mutually authenticated local named pipes.
 Private credentials require a protected owner/SYSTEM DACL; unsupported ACL/pipe checks fail closed.
 Installation discovery and native test commands are in [Windows](WINDOWS.md).
-On Windows ADS 2027 (650.shp), the GNU Release ZIP passed installation, reinstallation,
-local SDK, documentation index and uninstall checks. GUI attachment and workspace reads
-were tested with a GNU debug build. MSVC and Windows simulation remain unverified.
-See [validation results](VALIDATION.md).
+
+The GNU Release ZIP passed local session checks on Windows x64 with ADS 2024 (`600.shp`),
+2025 (`620.shp`) and 2027 (`650.shp`). Each run completed the MCP handshake, matched all
+eight tool names and called `start_local_session` and `execute_python`. The worker used
+the selected installation's Python and SDK kernel and loaded RPyC from the ZIP.
+See the [Windows version matrix](VERSION_MATRIX.md#windows-x64) for interpreter versions.
+
+On ADS 2027 (`650.shp`), the GNU Release ZIP also passed installation, reinstallation,
+documentation index and uninstall checks. A GNU debug build passed GUI attachment and
+workspace read checks. These tests covered GNU builds and did not exercise simulation.
+See the [validation results](VALIDATION.md) for the scope of each test.

@@ -1,7 +1,7 @@
 # Windows 安装与排错
 
-Windows 平台层和安装发现已实现，供实机验收。Linux 四版工程结论不作为 Windows ADS 支持证据。
-当前 Windows 构建、模拟环境与实机的验证层级见[验证记录](VALIDATION.md)。
+Windows x64 的 GNU Release ZIP 已在 ADS 2024、2025 和 2027 上通过本地 Python 会话实测。
+完整构建号和解释器版本见[版本矩阵](VERSION_MATRIX.md#windows-x64)，安装、文档索引和 GUI 的实测范围见[验证记录](VALIDATION.md)。
 
 ## 构建与准备
 
